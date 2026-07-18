@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Memories — Travel pictures, brought to life</title>
+<link rel="preconnect" href="https://fonts.gstatic.com">
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#f8f9fa; --card:#ffffff; --ink:#202124; --ink-soft:#5f6368;
+    --accent:#1a73e8; --accent-soft:#e8f0fe; --green:#188038; --line:#dadce0;
+    --g-blue:#4285f4; --g-red:#ea4335; --g-yellow:#fbbc04; --g-green:#34a853;
+    --radius:16px; --shadow:0 1px 3px rgba(60,64,67,.15), 0 1px 8px rgba(60,64,67,.08);
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{font-family:'Roboto',Arial,sans-serif; background:var(--bg); color:var(--ink); padding-bottom:84px;}
+  header{padding:20px 20px 8px; text-align:center;}
+  header h1{font-size:1.6rem; letter-spacing:.5px; font-weight:500;}
+  header h1::after{content:''; display:block; width:120px; height:4px; margin:8px auto 0; border-radius:2px;
+    background:linear-gradient(90deg, var(--g-blue) 0 25%, var(--g-red) 25% 50%, var(--g-yellow) 50% 75%, var(--g-green) 75% 100%);}
+  header p{color:var(--ink-soft); font-size:.85rem; font-style:italic; margin-top:2px;}
+  .tabs{position:fixed; bottom:0; left:0; right:0; display:flex; background:var(--card); border-top:1px solid var(--line); z-index:50;}
+  .tabs button{flex:1; padding:12px 4px 14px; border:none; background:none; font-family:inherit; font-size:.75rem; color:var(--ink-soft); cursor:pointer;}
+  .tabs button .ico{display:block; font-size:1.3rem; margin-bottom:2px;}
+  .tabs button.active{color:var(--accent); font-weight:bold;}
+  .page{display:none; padding:12px 16px 24px; max-width:560px; margin:0 auto;}
+  .page.active{display:block;}
+  .card{background:var(--card); border-radius:var(--radius); box-shadow:var(--shadow); padding:18px; margin-bottom:16px;}
+  .btn{display:inline-block; width:100%; padding:13px; border:none; border-radius:24px; background:var(--accent); color:#fff; font-family:inherit; font-size:1rem; font-weight:500; cursor:pointer; margin-top:10px;}
+  .btn.secondary{background:var(--accent-soft); color:var(--accent);}
+  .btn.small{width:auto; padding:8px 14px; font-size:.85rem;}
+  .btn:disabled{opacity:.5;}
+  .hint{font-size:.8rem; color:var(--ink-soft); margin-top:6px;}
+  input[type=text],input[type=password],textarea{width:100%; padding:11px; border:1px solid var(--line); border-radius:10px; font-family:inherit; font-size:.95rem; background:#fff; margin-top:6px;}
+  input:focus,textarea:focus{outline:2px solid var(--accent); border-color:transparent;}
+  textarea{min-height:90px; resize:vertical;}
+  label{font-size:.85rem; color:var(--ink-soft);}
+  #photoPreview{width:100%; border-radius:12px; display:none; margin-top:10px;}
+  .narrative{font-size:1.02rem; line-height:1.65; margin-top:10px;}
+  .narrative h4{margin:14px 0 4px; color:var(--accent); font-size:.95rem; letter-spacing:.5px;}
+  .tick{display:flex; gap:10px; align-items:flex-start; padding:10px 0; border-bottom:1px dashed var(--line); cursor:pointer;}
+  .tick:last-child{border-bottom:none;}
+  .tick input{margin-top:4px; accent-color:var(--green); width:18px; height:18px; flex-shrink:0;}
+  .tick span{font-size:.95rem; line-height:1.5;}
+  .tick input:checked + span{color:var(--green);}
+  .spinner{display:none; text-align:center; padding:14px; color:var(--ink-soft); font-style:italic;}
+  .entry-card img{width:100%; border-radius:12px;}
+  .entry-meta{font-size:.8rem; color:var(--ink-soft); margin:8px 0 4px;}
+  .entry-place{font-size:1.1rem; font-weight:bold;}
+  .entry-ticks{margin-top:8px; font-size:.88rem; color:var(--green);}
+  .entry-reflection{margin-top:8px; font-size:.92rem; font-style:italic; background:var(--accent-soft); padding:10px; border-radius:10px;}
+  .del{float:right; background:none; border:none; color:var(--g-red); cursor:pointer; font-size:.8rem; font-family:inherit;}
+  .empty{text-align:center; color:var(--ink-soft); font-style:italic; padding:40px 20px;}
+  .badge{display:inline-block; background:var(--accent-soft); color:var(--accent); border-radius:20px; padding:3px 12px; font-size:.78rem; margin-bottom:8px;}
+  .toast{position:fixed; top:14px; left:50%; transform:translateX(-50%); background:var(--ink); color:#fff; padding:10px 18px; border-radius:24px; font-size:.85rem; z-index:99; display:none; max-width:90%;}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>📖 Memories</h1>
+  <p>where travel pictures become stories</p>
+</header>
+
+<div class="toast" id="toast"></div>
+
+<!-- ============ CAPTURE ============ -->
+<div class="page active" id="page-capture">
+  <div class="card">
+    <span class="badge">Step 1 · The snap</span>
+    <input type="file" id="photoInput" accept="image/*" capture="environment" style="display:none">
+    <button class="btn" onclick="document.getElementById('photoInput').click()">📷 Take / choose a photo</button>
+    <img id="photoPreview" alt="preview">
+  </div>
+
+  <div class="card">
+    <span class="badge">Step 2 · The place</span>
+    <button class="btn secondary" id="locBtn" onclick="getLocation()">📍 Use my location</button>
+    <label>Where are you? (edit if needed)</label>
+    <input type="text" id="placeInput" placeholder="e.g. Łazienki Park, Warsaw, Poland">
+  </div>
+
+  <div class="card">
+    <span class="badge">Step 3 · The story</span>
+    <button class="btn" id="aliveBtn" onclick="bringAlive()">✨ Bring this place to life</button>
+    <div class="spinner" id="storySpinner">Listening to the walls, reading the streets…</div>
+    <div class="narrative" id="shortNarrative"></div>
+    <button class="btn secondary" id="moreBtn" style="display:none" onclick="tellMore()">📜 Tell me more</button>
+    <div class="spinner" id="moreSpinner">Digging into the archives…</div>
+    <div class="narrative" id="detailNarrative"></div>
+  </div>
+
+  <div class="card" id="tickCard" style="display:none">
+    <span class="badge">Step 4 · Your moments</span>
+    <p class="hint">Tick what you truly noticed or did:</p>
+    <div id="tickList"></div>
+    <label style="display:block; margin-top:14px;">Your own thoughts &amp; little victories</label>
+    <textarea id="reflectionInput" placeholder="What did this place feel like to you? What did you do here?"></textarea>
+    <button class="btn" onclick="saveMemory()">💾 Save this memory</button>
+  </div>
+</div>
+
+<!-- ============ DIARY ============ -->
+<div class="page" id="page-diary">
+  <div id="diaryList"></div>
+</div>
+
+<!-- ============ CREATE ============ -->
+<div class="page" id="page-create">
+  <div class="card">
+    <span class="badge">Your keepsakes</span>
+    <p class="hint" id="createCount"></p>
+    <button class="btn" onclick="makeArtifact('diary')">📔 Memory Diary <span style="font-weight:normal">— snaps + reflections</span></button>
+    <button class="btn" onclick="makeArtifact('reels')">🎞️ Insta-style Reels <span style="font-weight:normal">— swipeable photo cards</span></button>
+    <button class="btn" onclick="makeArtifact('album')">🖼️ Captioned Album <span style="font-weight:normal">— classic photo album</span></button>
+    <div class="spinner" id="artifactSpinner">Weaving your memories together… this can take up to a minute.</div>
+    <p class="hint">Each keepsake downloads as a single file you can open in any browser, print to PDF, or send to family.</p>
+  </div>
+</div>
+
+<!-- ============ SETTINGS ============ -->
+<div class="page" id="page-settings">
+  <div class="card">
+    <span class="badge">Setup</span>
+    <label>Your name (used in the diary)</label>
+    <input type="text" id="nameInput" placeholder="e.g. Biswa">
+    <label style="display:block; margin-top:12px;">Claude API key</label>
+    <input type="password" id="keyInput" placeholder="sk-ant-…">
+    <p class="hint">Get one at console.anthropic.com → API keys. Stored only on this device, never sent anywhere except to Claude.</p>
+    <button class="btn" onclick="saveSettings()">Save settings</button>
+  </div>
+  <div class="card">
+    <span class="badge">Backup</span>
+    <button class="btn secondary" onclick="exportData()">⬇️ Export all memories (backup file)</button>
+    <input type="file" id="importInput" accept=".json" style="display:none" onchange="importData(event)">
+    <button class="btn secondary" onclick="document.getElementById('importInput').click()">⬆️ Import memories from backup</button>
+    <p class="hint">Memories live only on this device. Export before switching phones.</p>
+  </div>
+</div>
+
+<div class="tabs">
+  <button class="active" onclick="showPage('capture',this)"><span class="ico">📷</span>Capture</button>
+  <button onclick="showPage('diary',this)"><span class="ico">📔</span>Diary</button>
+  <button onclick="showPage('create',this)"><span class="ico">✨</span>Create</button>
+  <button onclick="showPage('settings',this)"><span class="ico">⚙️</span>Setup</button>
+</div>
+
+<script>
+/* =====================================================
+   NARRATIVE GUIDELINES — edit these to change the voice
+   ===================================================== */
+const SHORT_GUIDELINES = `Write a short narrative (60-90 words) that makes this place come alive for a traveler standing there right now.
+Rules:
+- Second person, present tense ("You're standing where...").
+- Open with one vivid hook: the single most striking thing about this place.
+- Include one surprising historical or cultural fact.
+- Include one human detail about how locals live with / use this place today.
+- Warm, storytelling tone. No bullet points, no dry facts, no tourist-brochure cliches.`;
+
+const DETAIL_GUIDELINES = `Write a detailed structured narrative with EXACTLY these five sections, using the section titles as given:
+### The Story of This Place — origins and history in 3-4 flowing sentences; who made it and why.
+### What You're Looking At — architecture, design or landscape details the traveler can spot from where they stand.
+### Life Around You — how locals use this place: daily rhythms, small rituals, who comes here and when.
+### Did You Know? — 2-3 genuinely surprising facts, written as mini-stories not trivia.
+### A Moment to Take — one gentle suggestion for something to pause and experience right now (a view, a sound, a taste nearby).
+Keep each section 2-4 sentences. Second person, warm, vivid.`;
+
+const TICK_GUIDELINES = `From the narrative, derive 4 tick-off items: small observations or micro-experiences the traveler can genuinely notice or do at this place right now.
+Rules:
+- Phrase each in past tense as a quiet accomplishment, e.g. "You noticed the happy local families taking a leisurely stroll through the park".
+- Each must be directly derived from the narrative content.
+- Mix of: observing people/local life, spotting a design/architectural detail, sensing atmosphere, doing one small thing.
+- Max 20 words each.`;
+
+/* ============ state ============ */
+let photoData = null;   // base64 jpeg (no prefix)
+let coords = null;
+let currentStory = null; // {short, ticks[], detail}
+let db = null;
+
+/* ============ helpers ============ */
+const $ = id => document.getElementById(id);
+function toast(msg){ const t=$('toast'); t.textContent=msg; t.style.display='block'; setTimeout(()=>t.style.display='none',3500); }
+function showPage(name, btn){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  $('page-'+name).classList.add('active');
+  document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  if(name==='diary') renderDiary();
+  if(name==='create') updateCreateCount();
+}
+
+/* ============ IndexedDB ============ */
+function openDB(){
+  return new Promise((res,rej)=>{
+    const r = indexedDB.open('memories-db',1);
+    r.onupgradeneeded = e => e.target.result.createObjectStore('entries',{keyPath:'id'});
+    r.onsuccess = e => { db=e.target.result; res(); };
+    r.onerror = rej;
+  });
+}
+function dbPut(entry){ return new Promise((res,rej)=>{ const t=db.transaction('entries','readwrite'); t.objectStore('entries').put(entry); t.oncomplete=res; t.onerror=rej; }); }
+function dbAll(){ return new Promise((res,rej)=>{ const r=db.transaction('entries').objectStore('entries').getAll(); r.onsuccess=()=>res(r.result.sort((a,b)=>a.id-b.id)); r.onerror=rej; }); }
+function dbDel(id){ return new Promise((res,rej)=>{ const t=db.transaction('entries','readwrite'); t.objectStore('entries').delete(id); t.oncomplete=res; t.onerror=rej; }); }
+
+/* ============ photo ============ */
+$('photoInput').addEventListener('change', e=>{
+  const f = e.target.files[0]; if(!f) return;
+  const img = new Image();
+  img.onload = ()=>{
+    const max=1200, s=Math.min(1,max/Math.max(img.width,img.height));
+    const c=document.createElement('canvas');
+    c.width=Math.round(img.width*s); c.height=Math.round(img.height*s);
+    c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+    const url=c.toDataURL('image/jpeg',0.82);
+    photoData = url.split(',')[1];
+    $('photoPreview').src=url; $('photoPreview').style.display='block';
+  };
+  img.src=URL.createObjectURL(f);
+});
+
+/* ============ location ============ */
+function getLocation(){
+  if(!navigator.geolocation){ toast('No GPS available — type the place name.'); return; }
+  $('locBtn').textContent='📍 Finding you…';
+  navigator.geolocation.getCurrentPosition(async pos=>{
+    coords={lat:pos.coords.latitude, lon:pos.coords.longitude};
+    try{
+      const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${coords.lat}&lon=${coords.lon}&zoom=16`,{headers:{'Accept':'application/json'}});
+      const j=await r.json();
+      const a=j.address||{};
+      const parts=[j.name || a.tourism || a.leisure || a.historic || a.road, a.suburb||a.city_district, a.city||a.town||a.village, a.country].filter(Boolean);
+      $('placeInput').value=[...new Set(parts)].join(', ');
+    }catch(e){ $('placeInput').value=`${coords.lat.toFixed(4)}, ${coords.lon.toFixed(4)}`; }
+    $('locBtn').textContent='📍 Use my location';
+  }, ()=>{ $('locBtn').textContent='📍 Use my location'; toast('Location denied — just type where you are.'); });
+}
+
+/* ============ Claude API ============ */
+async function askClaude(content, maxTokens){
+  const key=localStorage.getItem('mem_apikey');
+  if(!key){ toast('Add your Claude API key in Setup first.'); throw new Error('no key'); }
+  const r=await fetch('https://api.anthropic.com/v1/messages',{
+    method:'POST',
+    headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+    body:JSON.stringify({model:'claude-haiku-4-5-20251001', max_tokens:maxTokens||1500, messages:[{role:'user',content}]})
+  });
+  if(!r.ok){ const err=await r.text(); toast('Claude error: '+r.status); throw new Error(err); }
+  const j=await r.json();
+  return j.content.map(b=>b.text||'').join('');
+}
+function parseJSON(text){
+  const m=text.match(/\{[\s\S]*\}/);
+  return JSON.parse(m?m[0]:text);
+}
+
+/* ============ bring alive ============ */
+async function bringAlive(){
+  if(!photoData){ toast('Add a photo first.'); return; }
+  const place=$('placeInput').value.trim();
+  if(!place){ toast('Add the place (tap Use my location or type it).'); return; }
+  $('aliveBtn').disabled=true; $('storySpinner').style.display='block';
+  $('shortNarrative').textContent=''; $('detailNarrative').textContent=''; $('moreBtn').style.display='none'; $('tickCard').style.display='none';
+  try{
+    const text=await askClaude([
+      {type:'image', source:{type:'base64', media_type:'image/jpeg', data:photoData}},
+      {type:'text', text:
+`A traveler just took this photo at: ${place}.
+First, identify what the photo most likely shows at this location.
+
+TASK 1 — ${SHORT_GUIDELINES}
+
+TASK 2 — ${TICK_GUIDELINES}
+
+Respond ONLY with JSON: {"narrative":"...","ticks":["...","...","...","..."]}`}
+    ]);
+    const j=parseJSON(text);
+    currentStory={short:j.narrative, ticks:j.ticks, detail:null};
+    $('shortNarrative').textContent=j.narrative;
+    $('moreBtn').style.display='block';
+    renderTicks(j.ticks);
+    $('tickCard').style.display='block';
+  }catch(e){ console.error(e); }
+  $('aliveBtn').disabled=false; $('storySpinner').style.display='none';
+}
+
+async function tellMore(){
+  const place=$('placeInput').value.trim();
+  $('moreBtn').disabled=true; $('moreSpinner').style.display='block';
+  try{
+    const text=await askClaude([{type:'text', text:
+`A traveler is at: ${place}. They already read this short narrative:
+"${currentStory.short}"
+
+${DETAIL_GUIDELINES}`}], 2000);
+    currentStory.detail=text;
+    $('detailNarrative').innerHTML=text
+      .replace(/### (.*)/g,'<h4>$1</h4>')
+      .replace(/\n{2,}/g,'<br>');
+  }catch(e){ console.error(e); }
+  $('moreBtn').disabled=false; $('moreSpinner').style.display='none';
+}
+
+function renderTicks(ticks){
+  $('tickList').innerHTML=ticks.map((t,i)=>
+    `<label class="tick"><input type="checkbox" id="tick${i}"><span>${t}</span></label>`).join('');
+}
+
+/* ============ save ============ */
+async function saveMemory(){
+  if(!currentStory){ toast('Bring the place to life first.'); return; }
+  const ticks=currentStory.ticks.map((t,i)=>({text:t, done:$('tick'+i).checked}));
+  const entry={
+    id:Date.now(),
+    date:new Date().toISOString(),
+    place:$('placeInput').value.trim(),
+    coords,
+    photo:photoData,
+    short:currentStory.short,
+    detail:currentStory.detail,
+    ticks,
+    reflection:$('reflectionInput').value.trim()
+  };
+  await dbPut(entry);
+  toast('Memory saved to your diary 📔');
+  // reset
+  photoData=null; currentStory=null; coords=null;
+  $('photoPreview').style.display='none'; $('photoInput').value='';
+  $('placeInput').value=''; $('reflectionInput').value='';
+  $('shortNarrative').textContent=''; $('detailNarrative').textContent='';
+  $('moreBtn').style.display='none'; $('tickCard').style.display='none';
+}
+
+/* ============ diary ============ */
+async function renderDiary(){
+  const entries=await dbAll();
+  if(!entries.length){ $('diaryList').innerHTML='<div class="empty">No memories yet.<br>Capture your first one 📷</div>'; return; }
+  $('diaryList').innerHTML=entries.map(e=>`
+    <div class="card entry-card">
+      <button class="del" onclick="delEntry(${e.id})">remove</button>
+      <div class="entry-place">${e.place}</div>
+      <div class="entry-meta">${new Date(e.date).toLocaleString(undefined,{dateStyle:'long',timeStyle:'short'})}</div>
+      <img src="data:image/jpeg;base64,${e.photo}" alt="${e.place}">
+      <div class="narrative" style="font-size:.92rem">${e.short}</div>
+      <div class="entry-ticks">${e.ticks.filter(t=>t.done).map(t=>'✔ '+t.text).join('<br>')||''}</div>
+      ${e.reflection?`<div class="entry-reflection">“${e.reflection}”</div>`:''}
+    </div>`).join('');
+}
+async function delEntry(id){ if(confirm('Remove this memory?')){ await dbDel(id); renderDiary(); } }
+async function updateCreateCount(){
+  const n=(await dbAll()).length;
+  $('createCount').textContent = n ? `${n} ${n===1?'memory':'memories'} ready to become keepsakes.` : 'No memories saved yet — capture some first!';
+}
+
+/* ============ artifacts ============ */
+function entrySummaries(entries){
+  return entries.map((e,i)=>({
+    index:i,
+    place:e.place,
+    date:new Date(e.date).toDateString(),
+    narrative:e.short,
+    noticed:e.ticks.filter(t=>t.done).map(t=>t.text),
+    travelerWrote:e.reflection||''
+  }));
+}
+
+async function makeArtifact(kind){
+  const entries=await dbAll();
+  if(!entries.length){ toast('Capture some memories first.'); return; }
+  const name=localStorage.getItem('mem_name')||'the traveler';
+  $('artifactSpinner').style.display='block';
+  try{
+    let prompt, build;
+    if(kind==='diary'){
+      prompt=`You are writing ${name}'s personal travel memory diary. For each memory below, write a "reflection": 3-4 first-person sentences in ${name}'s voice, summarizing the place and weaving in what they noticed ("noticed") and what they wrote ("travelerWrote") — their words matter most. Warm, personal, past tense. Also write a 2-3 sentence first-person "foreword" for the whole journey.
+Memories: ${JSON.stringify(entrySummaries(entries))}
+Respond ONLY with JSON: {"foreword":"...","reflections":["..." for each memory, same order]}`;
+      build=j=>buildDiaryHTML(entries,j,name);
+    } else if(kind==='reels'){
+      prompt=`Write Instagram-reel captions for ${name}'s travel photos. For each memory below: a punchy caption (max 18 words, evocative, first person, may use 1 emoji) plus 3 hashtags. Derive from the narrative, what they noticed, and what they wrote. Also give the whole trip a short "title" (max 5 words).
+Memories: ${JSON.stringify(entrySummaries(entries))}
+Respond ONLY with JSON: {"title":"...","captions":[{"caption":"...","hashtags":"#a #b #c"}, ... same order]}`;
+      build=j=>buildReelsHTML(entries,j,name);
+    } else {
+      prompt=`Write classic photo-album captions for ${name}'s travel photos. For each memory below: 1-2 elegant sentences, third person or neutral, blending place and personal moment. Also a short album "title".
+Memories: ${JSON.stringify(entrySummaries(entries))}
+Respond ONLY with JSON: {"title":"...","captions":["..." same order]}`;
+      build=j=>buildAlbumHTML(entries,j,name);
+    }
+    const j=parseJSON(await askClaude([{type:'text',text:prompt}], 3000));
+    const html=build(j);
+    const blob=new Blob([html],{type:'text/html'});
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(blob);
+    a.download=`memories-${kind}.html`;
+    a.click();
+    toast('Downloaded! Open the file in any browser.');
+  }catch(e){ console.error(e); }
+  $('artifactSpinner').style.display='none';
+}
+
+function esc(s){ return (s||'').replace(/</g,'&lt;'); }
+
+function buildDiaryHTML(entries,j,name){
+  const pages=entries.map((e,i)=>`
+  <div class="page">
+    <img src="data:image/jpeg;base64,${e.photo}">
+    <h2>${esc(e.place)}</h2>
+    <div class="date">${new Date(e.date).toLocaleDateString(undefined,{dateStyle:'long'})}</div>
+    <p class="refl">${esc(j.reflections[i]||'')}</p>
+    ${e.ticks.filter(t=>t.done).length?`<ul>${e.ticks.filter(t=>t.done).map(t=>`<li>${esc(t.text)}</li>`).join('')}</ul>`:''}
+    ${e.reflection?`<blockquote>“${esc(e.reflection)}”</blockquote>`:''}
+  </div>`).join('');
+  return `<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(name)}'s Memory Diary</title><style>
+  body{font-family:Georgia,serif;background:#f6f1e8;color:#2d2a26;margin:0}
+  .cover{text-align:center;padding:80px 24px 60px}
+  .cover h1{font-size:2.2rem}.cover p{font-style:italic;color:#6b6459;max-width:480px;margin:16px auto;line-height:1.7}
+  .page{background:#fff;max-width:560px;margin:0 auto 36px;padding:28px;border-radius:4px;box-shadow:0 3px 16px rgba(60,45,30,.12);page-break-inside:avoid}
+  .page img{width:100%;border-radius:3px}
+  h2{margin:16px 0 2px}.date{color:#6b6459;font-size:.85rem;margin-bottom:12px}
+  .refl{line-height:1.7}
+  ul{margin:12px 0 0 20px;color:#2f6f4f;font-size:.9rem;line-height:1.7}
+  blockquote{margin:14px 0 0;padding:12px 16px;background:#fdebd9;border-radius:8px;font-style:italic}
+  @media print{.page{box-shadow:none;border:1px solid #ddd}}
+  </style></head><body>
+  <div class="cover"><h1>📖 ${esc(name)}'s Memory Diary</h1><p>${esc(j.foreword||'')}</p></div>
+  ${pages}
+  <p style="text-align:center;color:#6b6459;font-size:.8rem;padding-bottom:40px">made with Memories</p>
+  </body></html>`;
+}
+
+function buildReelsHTML(entries,j,name){
+  const slides=entries.map((e,i)=>{
+    const c=j.captions[i]||{caption:'',hashtags:''};
+    return `<div class="slide"><img src="data:image/jpeg;base64,${e.photo}">
+    <div class="overlay"><div class="place">📍 ${esc(e.place.split(',')[0])}</div>
+    <div class="cap">${esc(c.caption)}</div><div class="tags">${esc(c.hashtags)}</div></div></div>`;
+  }).join('');
+  return `<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(j.title||'Travel Reel')}</title><style>
+  body{margin:0;background:#111;font-family:Helvetica,Arial,sans-serif;color:#fff}
+  h1{text-align:center;font-size:1.1rem;padding:16px;font-weight:600}
+  .reel{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px;padding:0 12px 24px}
+  .slide{position:relative;flex:0 0 84vw;max-width:380px;aspect-ratio:9/16;scroll-snap-align:center;border-radius:18px;overflow:hidden;background:#000}
+  .slide img{width:100%;height:100%;object-fit:cover}
+  .overlay{position:absolute;left:0;right:0;bottom:0;padding:60px 16px 18px;background:linear-gradient(transparent,rgba(0,0,0,.75))}
+  .place{font-size:.8rem;opacity:.9;margin-bottom:6px}
+  .cap{font-size:1.05rem;font-weight:600;line-height:1.4}
+  .tags{font-size:.8rem;color:#9cf;margin-top:6px}
+  p.hint{text-align:center;color:#888;font-size:.75rem;padding-bottom:30px}
+  </style></head><body>
+  <h1>🎞️ ${esc(j.title||name+"'s Travels")}</h1>
+  <div class="reel">${slides}</div>
+  <p class="hint">swipe → &nbsp;·&nbsp; screenshot any card to post it</p>
+  </body></html>`;
+}
+
+function buildAlbumHTML(entries,j,name){
+  const cells=entries.map((e,i)=>`
+  <figure><img src="data:image/jpeg;base64,${e.photo}">
+  <figcaption><strong>${esc(e.place.split(',')[0])}</strong> · ${new Date(e.date).toLocaleDateString()}<br>${esc(j.captions[i]||'')}</figcaption></figure>`).join('');
+  return `<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(j.title||'Album')}</title><style>
+  body{font-family:Georgia,serif;background:#fbf8f3;color:#2d2a26;margin:0;padding:24px}
+  h1{text-align:center;font-size:1.6rem;margin-bottom:24px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:24px;max-width:1000px;margin:0 auto}
+  figure{margin:0;background:#fff;padding:12px 12px 16px;box-shadow:0 3px 14px rgba(60,45,30,.12);border-radius:4px;page-break-inside:avoid}
+  figure img{width:100%;border-radius:2px}
+  figcaption{font-size:.88rem;line-height:1.6;margin-top:10px;color:#4a443c}
+  </style></head><body>
+  <h1>🖼️ ${esc(j.title||name+"'s Album")}</h1>
+  <div class="grid">${cells}</div>
+  </body></html>`;
+}
+
+/* ============ settings & backup ============ */
+function saveSettings(){
+  localStorage.setItem('mem_apikey', $('keyInput').value.trim());
+  localStorage.setItem('mem_name', $('nameInput').value.trim());
+  toast('Settings saved ✓');
+}
+async function exportData(){
+  const entries=await dbAll();
+  const blob=new Blob([JSON.stringify({app:'memories',v:1,entries})],{type:'application/json'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='memories-backup.json';
+  a.click();
+}
+function importData(ev){
+  const f=ev.target.files[0]; if(!f) return;
+  const r=new FileReader();
+  r.onload=async ()=>{
+    try{
+      const j=JSON.parse(r.result);
+      for(const e of (j.entries||[])) await dbPut(e);
+      toast('Imported '+(j.entries||[]).length+' memories ✓');
+    }catch(e){ toast('Could not read that backup file.'); }
+  };
+  r.readAsText(f);
+}
+
+/* ============ init ============ */
+openDB().then(()=>{
+  $('keyInput').value=localStorage.getItem('mem_apikey')||'';
+  $('nameInput').value=localStorage.getItem('mem_name')||'';
+  if(!localStorage.getItem('mem_apikey')){
+    setTimeout(()=>toast('Welcome! Add your Claude API key under Setup ⚙️ to begin.'),600);
+  }
+});
+</script>
+</body>
+</html>
